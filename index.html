@@ -304,6 +304,38 @@
     .trust-item:last-child { border-bottom: none; }
     .hero-stats { gap: 18px; }
   }
+
+  /* ── LENS GUIDE (inline finder) ── */
+  .lg-wrap { max-width: 720px; margin: 0 auto; }
+  .lg-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-sm); padding: 28px; }
+  .lg-progress { height: 4px; background: var(--border-light); border-radius: 2px; margin-bottom: 22px; overflow: hidden; }
+  .lg-progress div { height: 100%; width: 0; background: var(--blue); transition: width 0.25s; }
+  .lg-q { font-family: var(--font-serif); font-size: 21px; font-weight: 500; color: var(--ink); margin-bottom: 6px; line-height: 1.3; }
+  .lg-hint { font-size: 13.5px; color: var(--ink-light); font-weight: 300; margin-bottom: 16px; line-height: 1.6; }
+  .lg-opts { display: grid; gap: 10px; }
+  .lg-opts.lg-cols { grid-template-columns: repeat(3, 1fr); }
+  .lg-opt { text-align: left; background: var(--white); border: 1.5px solid var(--border); border-radius: 6px; padding: 14px 16px; font-family: inherit; font-size: 14.5px; color: var(--ink); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .lg-opt:hover, .lg-opt:focus { border-color: var(--blue); background: var(--offwhite); outline: none; }
+  .lg-opt small { display: block; color: var(--ink-light); font-size: 12.5px; font-weight: 300; margin-top: 2px; }
+  .lg-opt.lg-center { text-align: center; }
+  .lg-back { background: none; border: none; color: var(--ink-light); font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 14px; padding: 0; }
+  .lg-back:hover { color: var(--blue); }
+  .lg-result-title { font-family: var(--font-serif); font-size: 22px; font-weight: 500; color: var(--ink); margin-bottom: 14px; }
+  .lg-rec { border: 1.5px solid var(--blue); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
+  .lg-rec-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .lg-rec-name { font-weight: 600; font-size: 16px; color: var(--ink); }
+  .lg-rec-price { font-weight: 600; color: var(--blue-dark); }
+  .lg-rec-str { display: inline-block; margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--blue-dark); background: var(--blue-pale); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; }
+  .lg-rec p { font-size: 14px; color: var(--ink-mid); font-weight: 300; line-height: 1.65; margin: 4px 0 0; }
+  .lg-rec-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .lg-link { font-size: 13px; color: var(--blue); text-decoration: none; font-weight: 500; }
+  .lg-link:hover { text-decoration: underline; }
+  .lg-note { font-size: 12.5px; color: var(--ink-light); font-weight: 300; line-height: 1.65; margin-top: 14px; }
+  .lg-footer { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  @media (max-width: 560px) {
+    .lg-card { padding: 20px 16px; }
+    .lg-opts.lg-cols { grid-template-columns: repeat(2, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -316,6 +348,7 @@
     <li><a href="#bifocal">Bifocal Lenses</a></li>
     <li><a href="#myopia">Myopia Lenses</a></li>
     <li><a href="#readers">Readers</a></li>
+    <li><a href="#lens-guide">Find Your Lens</a></li>
     <li><a href="#how">How It Works</a></li>
     <li><a href="#wholesale">Wholesale</a></li>
     <li><a href="#contact">Contact</a></li>
@@ -449,6 +482,21 @@
       </div>
     </div>
 
+  </div>
+</section>
+
+<!-- LENS GUIDE -->
+<section class="section" id="lens-guide" style="background:var(--offwhite); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+  <div class="lg-wrap">
+    <div class="section-header" style="margin-bottom:28px;">
+      <div class="sec-kicker">Not sure where to start?</div>
+      <div class="sec-title">Find the right lens in a minute</div>
+      <p class="sec-sub">Answer a few quick questions and we'll point you to the right product and strength.</p>
+    </div>
+    <div class="lg-card">
+      <div class="lg-progress"><div id="lg-bar"></div></div>
+      <div id="lg-screen"></div>
+    </div>
   </div>
 </section>
 
@@ -1399,5 +1447,148 @@ function handleOrder(e) {
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAddModal(); closeCheckout(); closeLightbox(); } });
 </script>
+
+<script>
+/* ── LENS GUIDE ── */
+(function(){
+  var screenEl = document.getElementById('lg-screen');
+  var barEl = document.getElementById('lg-bar');
+  if (!screenEl) return;
+
+  var answers = {};
+  var AGE_BANDS = [
+    ['u45',  'Under 45'],
+    ['45',   '45 – 49'],
+    ['50',   '50 – 54'],
+    ['55',   '55 – 59'],
+    ['60',   '60 or older']
+  ];
+  /* typical starting points by age band, per product (snapped to what is in stock) */
+  var AGE_TARGET = {
+    bifocal: { u45: 1.5, '45': 1.5, '50': 2.0, '55': 2.5, '60': 3.0 },
+    readers: { u45: 1.0, '45': 1.0, '50': 2.0, '55': 2.0, '60': 3.0 }
+  };
+
+  var STEPS = [
+    { id: 'problem', q: 'What is giving you trouble?', hint: '', opts: [
+        ['near', 'Seeing things up close', 'Reading, menus, labels, my phone'],
+        ['far',  'Seeing things far away', 'Driving, the TV, signs, the water'],
+        ['both', 'Both near and far', '']
+    ]},
+    { id: 'how', q: 'How would you like to read up close?', hint: '', skipIf: function(a){ return a.problem === 'far'; }, opts: [
+        ['glasses', 'Add a reading section to glasses I already have', 'Works on glasses, sunglasses, goggles and safety specs'],
+        ['phone',   'Little flip-out readers, mainly for my phone', 'No arms. They pinch onto your nose and live on the back of your phone']
+    ]},
+    { id: 'age', q: 'Roughly how old are you?', hint: 'Reading strength usually goes up with age, so this gives us a sensible starting point. If you already know your reading strength, use that instead when you choose below.', skipIf: function(a){ return a.problem === 'far'; }, opts: AGE_BANDS.map(function(b){ return [b[0], b[1], '']; }), cols: true },
+    { id: 'dist', q: 'Do you know your distance strength?', hint: 'It is on your glasses prescription and is a minus number, for example -2.50. Not sure? No problem.', skipIf: function(a){ return a.problem === 'near'; }, dynamic: 'dist' }
+  ];
+
+  function steps(){ return STEPS.filter(function(s){ return !(s.skipIf && s.skipIf(answers)); }); }
+  function P(type){ return (window.products && window.products[type]) || null; }
+
+  function available(type){
+    var p = P(type); if (!p) return [];
+    var out = (p.soldOut || []);
+    return p.strengths.filter(function(s){ return out.indexOf(s) === -1; });
+  }
+  function nearest(type, target){
+    var list = available(type), best = null, diff = 99;
+    list.forEach(function(s){
+      var d = Math.abs(parseFloat(s) - target);
+      if (d < diff) { diff = d; best = s; }
+    });
+    return best;
+  }
+
+  function render(i){
+    var st = steps();
+    if (i >= st.length) return result();
+    var s = st[i];
+    barEl.style.width = (i / st.length * 100) + '%';
+    var html = '<div class="lg-q">' + s.q + '</div>' + (s.hint ? '<div class="lg-hint">' + s.hint + '</div>' : '<div style="height:10px"></div>');
+
+    if (s.dynamic === 'dist') {
+      var strengths = (P('myopia') ? P('myopia').strengths : []).slice();
+      html += '<div class="lg-opts lg-cols">';
+      strengths.forEach(function(x){ html += '<button class="lg-opt lg-center" data-val="' + x + '">' + x + '</button>'; });
+      html += '</div><div class="lg-opts" style="margin-top:10px;">' +
+              '<button class="lg-opt" data-val="unsure">I am not sure</button>' +
+              '<button class="lg-opt" data-val="outside">My strength is weaker than -2.00 or stronger than -5.00</button></div>';
+    } else {
+      html += '<div class="lg-opts' + (s.cols ? ' lg-cols' : '') + '">';
+      s.opts.forEach(function(o){
+        html += '<button class="lg-opt' + (s.cols ? ' lg-center' : '') + '" data-val="' + o[0] + '">' + o[1] + (o[2] ? '<small>' + o[2] + '</small>' : '') + '</button>';
+      });
+      html += '</div>';
+    }
+    if (i > 0) html += '<button class="lg-back" id="lg-back">&larr; Back</button>';
+    screenEl.innerHTML = html;
+
+    Array.prototype.forEach.call(screenEl.querySelectorAll('.lg-opt'), function(b){
+      b.addEventListener('click', function(){
+        answers[s.id] = b.getAttribute('data-val');
+        render(i + 1);
+      });
+    });
+    var back = document.getElementById('lg-back');
+    if (back) back.addEventListener('click', function(){
+      var prev = st[i - 1]; if (prev) delete answers[prev.id];
+      render(i - 1);
+    });
+  }
+
+  function recCard(type, strength, why){
+    var p = P(type);
+    if (!p) return '';
+    var html = '<div class="lg-rec"><div class="lg-rec-top"><span class="lg-rec-name">' + p.name + '</span><span class="lg-rec-price">R' + p.price + '</span></div>';
+    if (strength) html += '<span class="lg-rec-str">Suggested strength: ' + strength + '</span>';
+    html += '<p>' + why + '</p><div class="lg-rec-actions">' +
+            '<button class="buy-btn" data-add="' + type + '" data-str="' + (strength || '') + '">Add to cart</button>' +
+            '<a class="lg-link" href="#' + type + '">See the product</a></div></div>';
+    return html;
+  }
+
+  function result(){
+    barEl.style.width = '100%';
+    var a = answers, html = '<div class="lg-result-title">Here is what we suggest</div>', unsure = false;
+
+    if (a.problem !== 'far') {
+      var type = (a.how === 'phone') ? 'readers' : 'bifocal';
+      var target = AGE_TARGET[type][a.age];
+      var str = nearest(type, target);
+      var why = (type === 'bifocal')
+        ? 'Sticks to the inside of the glasses you already wear and gives you a reading section where you need it. Fully reusable.'
+        : 'Compact flip-out readers that live on the back of your phone, so they are always at hand.';
+      html += recCard(type, str, why);
+    }
+    if (a.problem !== 'near') {
+      var d = a.dist, dstr = null;
+      if (d && d !== 'unsure' && d !== 'outside') dstr = (available('myopia').indexOf(d) > -1) ? d : nearest('myopia', parseFloat(d));
+      var dwhy = 'Stick it onto any frame to see clearly at distance. A good fit for cycling, diving, skiing and water sports.';
+      if (d === 'unsure') { dwhy += ' Your current glasses prescription is the most reliable guide to your strength. Message us and we will help you work it out.'; unsure = true; }
+      if (d === 'outside') { dwhy += ' Your strength is outside our current range, so please message us before ordering.'; unsure = true; dstr = null; }
+      html += recCard('myopia', dstr, dwhy);
+    }
+
+    html += '<div class="lg-note">This is a starting point, not an eye test. If you know your strength from a prescription, choose that when you add to cart. If you have eye pain or sudden changes in your vision, please see an optometrist.</div>' +
+            '<div class="lg-footer"><a class="lg-link" href="#contact">' + (unsure ? 'Ask us to help' : 'Still unsure? Ask us') + '</a>' +
+            '<button class="lg-back" id="lg-restart" style="margin-top:0;">Start again</button></div>';
+    screenEl.innerHTML = html;
+
+    Array.prototype.forEach.call(screenEl.querySelectorAll('[data-add]'), function(b){
+      b.addEventListener('click', function(){
+        var type = b.getAttribute('data-add'), str = b.getAttribute('data-str'), p = P(type);
+        if (!p || typeof openModal !== 'function') return;
+        openModal(p.name, p.price, type);
+        if (str) { var sel = document.getElementById('add-strength'); if (sel) sel.value = str; }
+      });
+    });
+    document.getElementById('lg-restart').addEventListener('click', function(){ answers = {}; render(0); });
+  }
+
+  render(0);
+})();
+</script>
+
 </body>
 </html>
