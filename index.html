@@ -1479,7 +1479,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
         ['glasses', 'Add a reading section to glasses I already have', 'Works on glasses, sunglasses, goggles and safety specs'],
         ['phone',   'Little flip-out readers, mainly for my phone', 'No arms. They pinch onto your nose and live on the back of your phone']
     ]},
-    { id: 'age', q: 'Roughly how old are you?', hint: 'Reading strength usually goes up with age, so this gives us a sensible starting point. If you already know your reading strength, use that instead when you choose below.', skipIf: function(a){ return a.problem === 'far'; }, opts: AGE_BANDS.map(function(b){ return [b[0], b[1], '']; }), cols: true },
+    { id: 'age', q: 'Roughly how old are you?', hint: 'Reading strength usually increases with age, so this gives us a typical starting point. It is only a guide. If you already know your own reading strength, choose that when you add to cart.', skipIf: function(a){ return a.problem === 'far'; }, opts: AGE_BANDS.map(function(b){ return [b[0], b[1], '']; }), cols: true },
     { id: 'dist', q: 'Do you know your distance strength?', hint: 'It is on your glasses prescription and is a minus number, for example -2.50. Not sure? No problem.', skipIf: function(a){ return a.problem === 'near'; }, dynamic: 'dist' }
   ];
 
@@ -1537,11 +1537,11 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
     });
   }
 
-  function recCard(type, strength, why){
+  function recCard(type, strength, why, approx){
     var p = P(type);
     if (!p) return '';
     var html = '<div class="lg-rec"><div class="lg-rec-top"><span class="lg-rec-name">' + p.name + '</span><span class="lg-rec-price">R' + p.price + '</span></div>';
-    if (strength) html += '<span class="lg-rec-str">Suggested strength: ' + strength + '</span>';
+    if (strength) html += '<span class="lg-rec-str">Suggested strength: ' + strength + (approx ? '*' : '') + '</span>';
     html += '<p>' + why + '</p><div class="lg-rec-actions">' +
             '<button class="buy-btn" data-add="' + type + '" data-str="' + (strength || '') + '">Add to cart</button>' +
             '<a class="lg-link" href="#' + type + '">See the product</a></div></div>';
@@ -1550,7 +1550,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
 
   function result(){
     barEl.style.width = '100%';
-    var a = answers, html = '<div class="lg-result-title">Here is what we suggest</div>', unsure = false;
+    var a = answers, html = '<div class="lg-result-title">Here is what we suggest</div>', unsure = false, usedAge = false;
 
     if (a.problem !== 'far') {
       var type = (a.how === 'phone') ? 'readers' : 'bifocal';
@@ -1559,7 +1559,8 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
       var why = (type === 'bifocal')
         ? 'Sticks to the inside of the glasses you already wear and gives you a reading section where you need it. Fully reusable.'
         : 'Compact flip-out readers that live on the back of your phone, so they are always at hand.';
-      html += recCard(type, str, why);
+      html += recCard(type, str, why, true);
+      usedAge = true;
     }
     if (a.problem !== 'near') {
       var d = a.dist, dstr = null;
@@ -1570,6 +1571,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
       html += recCard('myopia', dstr, dwhy);
     }
 
+    if (usedAge) html += '<div class="lg-note" style="margin-top:0;">* This is a general guide only, based on the reading strengths that are typical for people in your age group. Everyone&rsquo;s eyes are different. If you know your own strength from a prescription, or an optometrist has advised something else, choose that instead.</div>';
     html += '<div class="lg-note">This is a starting point, not an eye test. If you know your strength from a prescription, choose that when you add to cart. If you have eye pain or sudden changes in your vision, please see an optometrist.</div>' +
             '<div class="lg-footer"><a class="lg-link" href="#contact">' + (unsure ? 'Ask us to help' : 'Still unsure? Ask us') + '</a>' +
             '<button class="lg-back" id="lg-restart" style="margin-top:0;">Start again</button></div>';
