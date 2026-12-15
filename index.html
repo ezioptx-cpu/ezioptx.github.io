@@ -451,7 +451,7 @@
         <div class="product-name">Myopia Stick-On Lenses</div>
         <p class="product-desc">An affordable alternative for nearsightedness. Stick onto any frame and see clearly at distance — perfect for cycling, diving, skiing and all water sports.</p>
         <div class="str-label">Available strengths</div>
-        <div class="pills"><span class="pill">-2.00</span><span class="pill">-2.50</span><span class="pill">-3.00</span><span class="pill">-3.50</span><span class="pill">-4.00</span><span class="pill">-5.00</span></div>
+        <div class="pills"><span class="pill pill-soldout">-2.00</span><span class="pill">-2.50</span><span class="pill">-3.00</span><span class="pill">-3.50</span><span class="pill pill-soldout">-4.00</span><span class="pill">-5.00</span></div>
         <div class="product-footer">
           <div class="product-price">R329</div>
           <button class="buy-btn" onclick="openModal('Myopia Stick-On Lenses',329,'myopia')">Buy Now</button>
@@ -1094,7 +1094,7 @@ function useCitySuggestion(display, prov) {
 // ── PRODUCT DEFINITIONS ──
 var products = {
   bifocal: { name:'Bifocal Stick-On Lenses', price:249, strengths:['+1.50','+2.00','+2.50','+3.00'], hasColour:false, soldOut:[] },
-  myopia:  { name:'Myopia Stick-On Lenses',  price:329, strengths:['-2.00','-2.50','-3.00','-3.50','-4.00','-5.00'], hasColour:false, soldOut:[] },
+  myopia:  { name:'Myopia Stick-On Lenses',  price:329, strengths:['-2.00','-2.50','-3.00','-3.50','-4.00','-5.00'], hasColour:false, soldOut:['-2.00','-4.00'] },
   readers: { name:'Mobile Phone Readers',    price:199, strengths:['+1.00','+2.00','+3.00'], hasColour:true, soldOut:[] }
 };
 
@@ -1566,6 +1566,9 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ closeAdd
       var d = a.dist, dstr = null;
       if (d && d !== 'unsure' && d !== 'outside') dstr = (available('myopia').indexOf(d) > -1) ? d : nearest('myopia', parseFloat(d));
       var dwhy = 'Stick it onto any frame to see clearly at distance. A good fit for cycling, diving, skiing and water sports.';
+      if (d && d !== 'unsure' && d !== 'outside' && available('myopia').indexOf(d) === -1) {
+        dwhy += ' Your exact strength (' + d + ') is currently sold out.' + (dstr ? ' The closest we have in stock is ' + dstr + ', which may not suit you, so please message us before ordering.' : ' Please message us and we will let you know when it is back.');
+      }
       if (d === 'unsure') { dwhy += ' Your current glasses prescription is the most reliable guide to your strength. Message us and we will help you work it out.'; unsure = true; }
       if (d === 'outside') { dwhy += ' Your strength is outside our current range, so please message us before ordering.'; unsure = true; dstr = null; }
       html += recCard('myopia', dstr, dwhy);
